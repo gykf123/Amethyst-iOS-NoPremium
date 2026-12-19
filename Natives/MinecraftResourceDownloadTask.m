@@ -312,17 +312,16 @@
     [self finishDownloadWithErrorString:errorStr];
 }
 
-// Check if the account has permission to download
+// Check if the account has permission to download.
+//
+// Upstream gated every game-file download behind an ownership check: a local /
+// offline account (no xboxGamertag and not a "Demo." account) was refused with
+// "Minecraft can't be legally installed ...". The game files themselves are
+// served from Mojang's public CDN and require no entitlement, so this fork
+// removes that gate: any account, including local ones, may download them.
 - (BOOL)checkAccessWithDialog:(BOOL)show {
-    // for now
-    BOOL accessible = [BaseAuthenticator.current.authData[@"username"] hasPrefix:@"Demo."] || BaseAuthenticator.current.authData[@"xboxGamertag"] != nil;
-    if (!accessible) {
-        [self.progress cancel];
-        if (show) {
-            [self finishDownloadWithErrorString:@"Minecraft can't be legally installed when logged in with a local account. Please switch to an online account to continue."];
-        }
-    }
-    return accessible;
+    (void)show;  // no dialog needed any more
+    return YES;
 }
 
 // Check SHA of the file

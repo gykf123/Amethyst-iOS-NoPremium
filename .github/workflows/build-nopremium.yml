@@ -1,0 +1,64 @@
+name: Build (No-Premium Gate Removed)
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: amethyst-nopremium
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: iPadOS arm64 (iPad 10+) - offline accounts can download game files
+    runs-on: macos-26
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Install build dependencies
+        run: |
+          brew install ldid cmake
+          echo "PATH=/opt/homebrew/bin:$PATH" >> "$GITHUB_ENV"
+
+      - name: Setup JDK 8 (required to build the Java launcher parts)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '8'
+
+      - name: Show toolchain
+        run: |
+          echo "=== SDK ==="
+          xcrun --sdk iphoneos --show-sdk-path
+          echo "=== javac ==="
+          "$JAVA_HOME/bin/javac" -version
+          echo "=== ldid ==="
+          ldid -v 2>&1 | head -2 || true
+          echo "=== gate removed? ==="
+          grep -n -A2 "checkAccessWithDialog:(BOOL)show" Natives/MinecraftResourceDownloadTask.m
+
+      - name: Build IPA (regular + TrollStore JIT)
+        run: |
+          export PATH=/opt/homebrew/bin:$PATH
+          export BOOTJDK="$JAVA_HOME/bin"
+          export SLIMMED=1
+          gmake -j$(sysctl -n hw.ncpu) dsym package PLATFORM=2 BOOTJDK="$BOOTJDK"
+          gmake -j$(sysctl -n hw.ncpu) dsym package PLATFORM=2 BOOTJDK="$BOOTJDK" TROLLSTORE_JIT_ENT=1
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: Amethyst-iPadOS-NoPremium
+          path: |
+            artifacts/org.angelauramc.amethyst-*-ios.ipa
+            artifacts/org.angelauramc.amethyst-*-ios-trollstore.tipa
+            artifacts/org.angelauramc.amethyst.slimmed-*-ios*.ipa
+            artifacts/org.angelauramc.amethyst.slimmed-*-ios*.tipa
+          if-no-files-found: error

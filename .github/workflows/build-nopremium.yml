@@ -24,8 +24,8 @@ jobs:
 
       - name: Install build dependencies
         run: |
-          brew install ldid cmake
-          echo "PATH=/opt/homebrew/bin:$PATH" >> "$GITHUB_ENV"
+          brew install ldid cmake make coreutils
+          echo "PATH=/opt/homebrew/opt/make/libexec/gnubin:/opt/homebrew/bin:$PATH" >> "$GITHUB_ENV"
 
       - name: Setup JDK 8 (required to build the Java launcher parts)
         # Temurin has no JDK 8 for macOS aarch64; Azul Zulu does.

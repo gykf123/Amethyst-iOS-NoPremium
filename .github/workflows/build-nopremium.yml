@@ -28,9 +28,10 @@ jobs:
           echo "PATH=/opt/homebrew/bin:$PATH" >> "$GITHUB_ENV"
 
       - name: Setup JDK 8 (required to build the Java launcher parts)
+        # Temurin has no JDK 8 for macOS aarch64; Azul Zulu does.
         uses: actions/setup-java@v4
         with:
-          distribution: temurin
+          distribution: zulu
           java-version: '8'
 
       - name: Show toolchain
